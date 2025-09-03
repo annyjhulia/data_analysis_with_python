@@ -7,57 +7,51 @@ import numpy as np
 df = pd.read_csv('./Medical-Data-Visualizer/medical_examination.csv')
 
 # 2
-df['overweight'] = ( (df['weight'] / (df['height'] / 100) ** 2) > 25).astype(int)
+df['BMI'] = df['weight'] / (df['height'] / 100) ** 2
+df['overweight'] = (df['BMI'] > 25).astype(int)
 
 # 3
-df['cholesterol'] = (df['cholesterol'] > 1).astype(int)
-df['gluc'] = (df['gluc'] > 1).astype(int)
+df['cholesterol'] = df['cholesterol'].apply(lambda x: 0 if x == 1 else 1)
+df['gluc'] = df['gluc'].apply(lambda x: 0 if x == 1 else 1)
 
 # 4
 def draw_cat_plot():
     # 5
     df_cat = pd.melt(
-        df, 
-        id_vars=['cardio'],
-        value_vars=['cholesterol', 'gluc', 'smoke', 'alco', 'active', 'overweight']
-    )
-
+        df,
+        id_vars=['cardio'], 
+        value_vars=['cholesterol', 'gluc', 'smoke', 'alco', 'active', 'overweight'])
 
     # 6
-    df_cat['total'] = 1
-    df_cat = df_cat.groupby(['cardio', 'variable', 'value'], as_index=False)['total'].sum()
-
-
+    df_cat = df_cat.groupby(['cardio', 'variable', 'value'], as_index=False).size()
+    df_cat = df_cat.rename(columns={'size': 'total'})
+    
     # 7
-    g = sns.catplot(
-        data=df_cat,
-        x='variable', y='total', hue='value', col='cardio',
-        kind='bar'
-    )
-    g.set_axis_labels('variable', 'total')
-    g.set_titles('cardio = {col_name}')
-    g.tight_layout()
-
+    catplot = sns.catplot(
+        x='variable', 
+        y='total', 
+        hue='value', 
+        col='cardio', 
+        kind='bar', 
+        data=df_cat
+        )
 
     # 8
-    fig = g.fig
-    return fig
-
-
+    catplot.fig.savefig('./Medical-Data-Visualizer/catplot.png')
+   
     # 9
-    fig.savefig('catplot.png')
-    return fig
+    return catplot.fig
 
-
-# 10
+ #10
 def draw_heat_map():
     # 11
-    df_heat = df.copy()
-    df_heat = df_heat[(df_heat['ap_lo'] <= df_heat['ap_hi'])]
-    df_heat = df_heat[(df_heat['height'] >= df_heat['height'].quantile(0.025))]
-    df_heat = df_heat[(df_heat['height'] <= df_heat['height'].quantile(0.975))]
-    df_heat = df_heat[(df_heat['weight'] >= df_heat['weight'].quantile(0.025))]
-    df_heat = df_heat[(df_heat['weight'] <= df_heat['weight'].quantile(0.975))]
+    df_heat = df[
+        (df['ap_lo'] <= df['ap_hi']) &
+        (df['height'] >= df['height'].quantile(0.025)) &
+        (df['height'] <= df['height'].quantile(0.975)) &
+        (df['weight'] >= df['weight'].quantile(0.025)) &
+        (df['weight'] <= df['weight'].quantile(0.975))
+    ]
 
     # 12
     corr = df_heat[['id', 'age', 'sex', 'height', 'weight', 'ap_hi', 'ap_lo', 'cholesterol', 'gluc', 'smoke', 'alco', 'active', 'cardio', 'overweight']].corr()
@@ -70,7 +64,7 @@ def draw_heat_map():
 
     # 15
     sns.heatmap(
-        corr, 
+        corr,
         annot=True, 
         mask=mask, 
         fmt='.1f', 
@@ -82,5 +76,5 @@ def draw_heat_map():
         )
 
     # 16
-    fig.savefig('heatmap.png')
+    fig.savefig('./Medical-Data-Visualizer/heatmap.png')
     return fig
